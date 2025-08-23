@@ -16,7 +16,7 @@
         basicSetup, 
         basicTheme,
         typescriptLanguage,
-        tsLspClient(),
+        tsLspClient('typescript'),
       ],
     })
 

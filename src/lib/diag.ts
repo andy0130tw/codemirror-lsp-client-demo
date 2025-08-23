@@ -1,6 +1,7 @@
-import { linter, lintGutter, type Diagnostic, type LintSource } from '@codemirror/lint'
-import { LSPPlugin } from '@codemirror/lsp-client'
-import { MapMode, StateEffect, StateField, type EditorState, type Extension, type Text } from '@codemirror/state'
+import { linter, lintGutter, type Diagnostic, type LintSource, forceLinting } from '@codemirror/lint'
+import { LSPPlugin, type LSPClientExtension } from '@codemirror/lsp-client'
+import { MapMode, StateEffect, StateField, type EditorState, type Text } from '@codemirror/state'
+import type { EditorView } from '@codemirror/view'
 import type * as lsp from 'vscode-languageserver-protocol'
 
 const setPublishedDiagnostics = StateEffect.define<Diagnostic[]>()
@@ -42,23 +43,48 @@ const lspPublishedDiagnostics = StateField.define<Diagnostic[]>({
   }
 })
 
-export function lspLinter(): Extension {
-  return [
-    lspPublishedDiagnostics,
-    lintGutter(),
-    linter(lspLinterSource, {
-      needsRefresh(update) {
-        return update.transactions.some(tr => tr.effects.some(e => e.is(setPublishedDiagnostics)))
-      },
-      autoPanel: true,
-    }),
-  ]
-}
-
 const lspLinterSource: LintSource = view => {
   const plugin = LSPPlugin.get(view)
   if (!plugin) return []
   return getDiagnostics(plugin, view.state)
+}
+
+export function lspLinter(): LSPClientExtension {
+  return {
+    notificationHandlers: {
+      'textDocument/publishDiagnostics': (client, params: lsp.PublishDiagnosticsParams) => {
+        let doc: Text | undefined
+        let view: EditorView | null | undefined
+        for (const f of client.workspace.files) {
+          if (f.uri === params.uri && (view = f.getView())) {
+            doc = f.doc
+            break
+          }
+        }
+        if (!doc || !view) return false
+
+        const plugin = LSPPlugin.get(view)
+        if (!plugin) return false
+
+        view.dispatch({
+          effects: storeLspDiagnostics(plugin, params.diagnostics, doc),
+        })
+        forceLinting(view)
+        return true
+      }
+    },
+
+    editorExtension: [
+      lspPublishedDiagnostics,
+      lintGutter(),
+      linter(lspLinterSource, {
+        needsRefresh(update) {
+          return update.transactions.some(tr => tr.effects.some(e => e.is(setPublishedDiagnostics)))
+        },
+        autoPanel: true,
+      }),
+    ],
+  }
 }
 
 async function getDiagnostics(plugin: LSPPlugin, state: EditorState) {

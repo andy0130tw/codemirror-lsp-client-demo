@@ -1,15 +1,8 @@
-import { forceLinting } from '@codemirror/lint'
-import {
-  languageServerSupport,
-  LSPClient,
-  LSPPlugin,
-  type Transport,
-} from '@codemirror/lsp-client'
-import type { Extension, Text } from '@codemirror/state'
+import { LSPClient, type Transport } from '@codemirror/lsp-client'
+import type { Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin } from '@codemirror/view'
-import type * as lsp from 'vscode-languageserver-protocol'
 
-import { lspLinter, storeLspDiagnostics } from './diag'
+import { lspLinter } from './diag'
 import { createLanguageServer } from './vtsls'
 
 export { doc } from './doc'
@@ -43,6 +36,11 @@ function createTsTransport(): [Transport, () => void] {
         //   log: 'verbose',
         // },
       },
+      'js/ts': {
+        implicitProjectConfig: {
+          checkJs: true,
+        }
+      },
     },
   });
 
@@ -71,38 +69,18 @@ function createTsTransport(): [Transport, () => void] {
   }, vtsls.dispose.bind(vtsls)]
 }
 
-export const tsLspClient = function(): Extension {
+export const tsLspClient = function(languageId = 'javascript'): Extension {
   const mainFilePath = 'file:///workspace/index.ts'
   const [transport, disposeTsTransport] = createTsTransport()
   const client = new LSPClient({
     rootUri: '/workspace',
-    notificationHandlers: {
-      'textDocument/publishDiagnostics': (client, params: lsp.PublishDiagnosticsParams) => {
-        let doc: Text | undefined
-        let view: EditorView | null | undefined
-        for (const f of client.workspace.files) {
-          if (f.uri === params.uri && (view = f.getView())) {
-            doc = f.doc
-            break
-          }
-        }
-        if (!doc || !view) return false
-
-        const plugin = LSPPlugin.get(view)
-        if (!plugin) return false
-
-        view.dispatch({
-          effects: storeLspDiagnostics(plugin, params.diagnostics, doc),
-        })
-        forceLinting(view)
-        return true
-      }
-    },
+    extensions: [
+      lspLinter(),
+    ],
   }).connect(transport)
 
   return [
-    languageServerSupport(client, mainFilePath),
-    lspLinter(),
+    client.plugin(mainFilePath, languageId),
     // FIXME: (HMR) because the transport function is sync while the disposal is async
     // this cleanup is rigged and is bound to fail
     ViewPlugin.define(() => ({
