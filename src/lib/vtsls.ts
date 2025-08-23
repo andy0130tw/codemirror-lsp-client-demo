@@ -46,27 +46,12 @@ export function createLanguageServer(port: MessagePort, initializationOptions: V
   conn.onInitialize((params) => {
     console.log('on initialize params', params)
 
-    params.capabilities.textDocument ??= {}
-
-    // better-supported push-based diagnostics
-    params.capabilities.textDocument.publishDiagnostics = {
-      relatedInformation: true,
-      codeDescriptionSupport: true,
-      dataSupport: true,
-      versionSupport: true,
-    }
-    // more ergonomic, pull-based diagnostics since 3.17.0
-    // but t-l-s nor vtsls does not support this :(
-    // params.capabilities.textDocument.diagnostics = {}
-
-    params.capabilities.workspace ??= {}
-    params.capabilities.workspace.didChangeConfiguration = {}
-
     return onServerInitialize(conn, {
       ...params,
-      // XXX: @codemirror/lsp-client do not expose the param to us; see client.ts:240
-      initializationOptions,
-    });
+      initializationOptions: {
+        ...params.initializationOptions,
+        ...initializationOptions,
+      }});
   });
 
   // NOTE: you should call `conn.listen()` when ready

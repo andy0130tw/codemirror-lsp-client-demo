@@ -1,4 +1,4 @@
-import { LSPClient, type Transport } from '@codemirror/lsp-client'
+import { LSPClient, type Transport, languageServerExtensions } from '@codemirror/lsp-client'
 import type { Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin } from '@codemirror/view'
 
@@ -72,10 +72,24 @@ function createTsTransport(): [Transport, () => void] {
 export const tsLspClient = function(languageId = 'javascript'): Extension {
   const mainFilePath = 'file:///workspace/index.ts'
   const [transport, disposeTsTransport] = createTsTransport()
+
+  const lsextsWithoutLinter = languageServerExtensions().filter(ext => {
+    if ((ext as any)?.clientCapabilities?.textDocument?.publishDiagnostics) return false
+    return true
+  })
+
   const client = new LSPClient({
     rootUri: '/workspace',
     extensions: [
+      ...lsextsWithoutLinter,
       lspLinter(),
+      {
+        clientCapabilities: {
+          workspace: {
+            didChangeConfiguration: {},
+          },
+        },
+      },
     ],
   }).connect(transport)
 

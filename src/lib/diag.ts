@@ -1,21 +1,22 @@
 import { linter, lintGutter, type Diagnostic, type LintSource, forceLinting } from '@codemirror/lint'
 import { LSPPlugin, type LSPClientExtension } from '@codemirror/lsp-client'
-import { MapMode, StateEffect, StateField, type EditorState, type Text } from '@codemirror/state'
-import type { EditorView } from '@codemirror/view'
+import { MapMode, StateEffect, StateField, type EditorState } from '@codemirror/state'
 import type * as lsp from 'vscode-languageserver-protocol'
 
 const setPublishedDiagnostics = StateEffect.define<Diagnostic[]>()
 
-export function storeLspDiagnostics(plugin: LSPPlugin, lspDiags: lsp.Diagnostic[], doc: Text) {
+export function storeLspDiagnostics(plugin: LSPPlugin, lspDiags: lsp.Diagnostic[]) {
   const result: Diagnostic[] = []
+  const { syncedDoc } = plugin
 
   for (const diag of lspDiags) {
     let from: number, to: number
     try {
-      from = plugin.fromPosition(diag.range.start, doc)
-      to = plugin.fromPosition(diag.range.end, doc)
+      // adapted from the official implementation
+      from = plugin.unsyncedChanges.mapPos(plugin.fromPosition(diag.range.start, plugin.syncedDoc))
+      to = plugin.unsyncedChanges.mapPos(plugin.fromPosition(diag.range.end, plugin.syncedDoc))
     } catch (e) { continue }
-    if (to > doc.length) continue
+    if (to > syncedDoc.length) continue
 
     const severity = severities[diag.severity ?? 0]
     const { message } = diag
@@ -51,23 +52,37 @@ const lspLinterSource: LintSource = view => {
 
 export function lspLinter(): LSPClientExtension {
   return {
+    clientCapabilities: {
+      textDocument: {
+        // better-supported push-based diagnostics
+        publishDiagnostics: {
+          relatedInformation: true,
+          codeDescriptionSupport: true,
+          dataSupport: true,
+          versionSupport: true,
+        },
+        // more ergonomic, pull-based diagnostics since 3.17.0
+        // but t-l-s nor vtsls does not support this :(
+        // update: notion's fork managed to implement this feature
+        // diagnostics: {}
+      },
+    },
+
     notificationHandlers: {
+      // NOTE: adapted from https://github.com/codemirror/lsp-client/blob/6.1.0/src/diagnostics.ts
       'textDocument/publishDiagnostics': (client, params: lsp.PublishDiagnosticsParams) => {
-        let doc: Text | undefined
-        let view: EditorView | null | undefined
-        for (const f of client.workspace.files) {
-          if (f.uri === params.uri && (view = f.getView())) {
-            doc = f.doc
-            break
-          }
+        const file = client.workspace.getFile(params.uri)
+        if (!file || (params.version != null && params.version != file.version)) {
+          return false
         }
-        if (!doc || !view) return false
+        const view = file.getView()
+        if (!view) return false
 
         const plugin = LSPPlugin.get(view)
         if (!plugin) return false
 
         view.dispatch({
-          effects: storeLspDiagnostics(plugin, params.diagnostics, doc),
+          effects: storeLspDiagnostics(plugin, params.diagnostics),
         })
         forceLinting(view)
         return true

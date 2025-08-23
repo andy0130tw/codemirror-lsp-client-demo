@@ -25,5 +25,8 @@
 
 </script>
 
+<svelte:head>
+  <title>CodeMirror lsp-client + vtsls demo</title>
+</svelte:head>
 <div {@attach codemirror}>
 </div>
