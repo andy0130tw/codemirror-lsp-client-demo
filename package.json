@@ -23,7 +23,7 @@
     "@types/node": "^22.15.34",
     "svelte": "^5.34.9",
     "svelte-check": "^4.2.2",
-    "typescript": "^5.9.2",
+    "typescript": "^5.9.3",
     "vite": "^6.3.5",
     "vitest": "^3.2.4"
   },
@@ -31,7 +31,7 @@
     "node": ">=20.0.0 <25.0.0"
   },
   "dependencies": {
-    "@andy0130tw/vtsls-language-service": "^0.2.9-dev-browser.6",
+    "@andy0130tw/vtsls-language-service": "^0.2.9-dev-browser.7",
     "@codemirror/lang-javascript": "^6.2.4",
     "@codemirror/lint": "^6.8.5",
     "@codemirror/lsp-client": "^6.1.0",
