@@ -1,21 +1,5 @@
-# @qbane/sveltekit-template
+# CodeMirror lsp-client Demo
 
-My opinionated SvelteKit template in pure JavaScript.
+This repository is a showcase of CodeMirror's official LSP integration, [lsp-client](https://github.com/codemirror/lsp-client), with integration to a web-based language server, just like what VS Code for the Web can do.
+With some minimal patches applied, [vtsls](https://github.com/yioneko/vtsls) (one implementation of TypeScript language server) can run in a browser. It is a good evaulation to see how an offline TypeScript playground performs right in your browser.
 
-This template is derived from [the official template](https://github.com/sveltejs/kit-template-default).
-
-Some notable customizations are:
-
-0. `package-lock.json` is NOT committed on purpose
-1. The included adapter is changed from `auto` to `@sveltejs/adapter-node`, assuming that you are not targeting [any specific deployment target](https://svelte.dev/docs/kit/adapter-auto).
-2. Split tsconfig of web/test/node environments via cascading `jsconfig.*.json` to avoid lib pollution.
-
-## Instructions
-
-```bash
-git clone https://github.com/qbane/sveltekit-template.git
-cd sveltekit-template
-rm -rf .git .github
-git init
-npm i
-```
