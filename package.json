@@ -31,12 +31,12 @@
     "node": ">=20.0.0 <25.0.0"
   },
   "dependencies": {
-    "@andy0130tw/vtsls-language-service": "^0.2.9-dev-browser.7",
+    "@andy0130tw/vtsls-language-service": "^0.2.10-dev-browser.0",
     "@codemirror/lang-javascript": "^6.2.4",
-    "@codemirror/lint": "^6.8.5",
-    "@codemirror/lsp-client": "^6.1.0",
+    "@codemirror/lint": "^6.9.2",
+    "@codemirror/lsp-client": "^6.2.1",
     "@codemirror/state": "^6.5.2",
-    "@codemirror/view": "^6.38.0",
+    "@codemirror/view": "^6.39.4",
     "codemirror": "^6.0.2",
     "patch-package": "^8.0.0",
     "uuid": "^11.1.0",
