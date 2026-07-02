@@ -11,6 +11,54 @@
       body > div:first-child { display: contents; }
       html { background: #ccc; }
       body { margin: 8px; }
+
+
+.st-comment {
+  color: #aa7;
+}
+.st-keyword {
+  color: #333;
+  font-weight: bold;
+}
+.st-number, .st-keywordLiteral {
+  color: #008080;
+}
+.st-string {
+  color: #d14;
+}
+.st-escapeSequence {
+  color: hsl(57, 90%, 25%); /* TODO */
+}
+.st-label {
+  font-style: italic;
+}
+.st-builtin {
+  color: #0086b3;
+}
+.st-parameter {
+  font-style: italic;
+}
+.st-type,
+.st-typeParameter,
+.st-enum,
+.st-class,
+.st-struct {
+  color: #458;
+  font-weight: bold;
+}
+.st-function,
+.st-method {
+  color: #900;
+  font-weight: bold;
+}
+.st-method {
+  font-style: italic;
+}
+
+/* Avoid the string class overriding escape sequences when dealing with nested highlighting */
+.st-escapeSequence .st-string {
+  color: inherit;
+}
     </style>
     %sveltekit.head%
   </head>

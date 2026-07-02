@@ -1,5 +1,7 @@
 // @ts-nocheck
 
+import { semanticTokens } from './semtok.js'
+
 import { EditorView, ViewPlugin, showDialog, logException, hoverTooltip, getDialog, showTooltip, keymap, showPanel } from '@codemirror/view';
 import { ChangeSet, MapMode, EditorState, StateField, StateEffect, Prec } from '@codemirror/state';
 import { language, highlightingFor, indentUnit, getIndentUnit } from '@codemirror/language';
@@ -410,6 +412,12 @@ const clientCapabilities = {
                 parameterInformation: { labelOffsetSupport: true },
                 activeParameterSupport: true,
             },
+        },
+        semanticTokens: {
+          requests: {
+            full: true,
+            range: true,
+          },
         },
         definition: {},
         declaration: {},
@@ -1686,7 +1694,8 @@ function languageServerSupport(client, uri, languageID) {
         serverCompletion(),
         hoverTooltips(),
         keymap.of([...formatKeymap, ...renameKeymap, ...jumpToDefinitionKeymap, ...findReferencesKeymap]),
-        signatureHelp()
+        signatureHelp(),
+        semanticTokens(),
     ];
 }
 
